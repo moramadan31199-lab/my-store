@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>متجري الإلكتروني | Code Next Store</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- الشريط العلوي -->
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="logo">متجر <span>النخبة</span></div>
+      <nav>
+        <input type="text" id="searchInput" placeholder="ابحث عن منتج..." />
+      </nav>
+      <button class="cart-btn" onclick="toggleCart()">
+        🛒 السلة (<span id="cartCount">0</span>)
+      </button>
+    </div>
+  </header>
+
+  <!-- بانر ترحيبي -->
+  <section class="hero">
+    <div class="container">
+      <h1>أفضل المنتجات بأسعار مميزة</h1>
+      <p>تسوق الآن واطلب مباشرة عبر السلة بكل سهولة</p>
+    </div>
+  </section>
+
+  <!-- قسم المنتجات -->
+  <main class="container">
+    <h2 class="section-title">المنتجات المتاحة</h2>
+    <div id="productsGrid" class="products-grid">
+      <!-- سيتم إضافة المنتجات هنا تلقائياً عبر الجافاسكربت -->
+    </div>
+  </main>
+
+  <!-- نافذة سلة التسوق الجانبية -->
+  <aside id="cartSidebar" class="cart-sidebar">
+    <div class="cart-header">
+      <h3>سلة المشتريات</h3>
+      <button class="close-btn" onclick="toggleCart()">✖</button>
+    </div>
+    <div id="cartItems" class="cart-items">
+      <p class="empty-msg">السلة فارغة حالياً</p>
+    </div>
+    <div class="cart-footer">
+      <div class="total-row">
+        <span>الإجمالي:</span>
+        <strong><span id="cartTotal">0</span> ج.م</strong>
+      </div>
+      <button class="checkout-btn" onclick="checkout()">إتمام الطلب</button>
+    </div>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
