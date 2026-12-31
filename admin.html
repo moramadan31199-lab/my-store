@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة إدارة المتجر</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 0; }
+    body { background: #f1f5f9; color: #0f172a; padding: 20px; }
+    .login-box { max-width: 360px; margin: 80px auto; background: #fff; padding: 24px; border-radius: 12px; border: 1px solid #e2e8f0; }
+    .login-box h2 { margin-bottom: 16px; text-align: center; color: #2563eb; }
+    input, select, button { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    button { background: #2563eb; color: #fff; border: none; font-weight: bold; cursor: pointer; }
+    button.green { background: #10b981; }
+    button.danger { background: #ef4444; width: auto; padding: 6px 10px; margin: 0; }
+    .hidden { display: none; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 14px 20px; border-radius: 10px; margin-bottom: 16px; border: 1px solid #e2e8f0; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tabs button { width: auto; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 16px; }
+    .tabs button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .card { background: #fff; padding: 18px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 16px; }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: right; }
+    th { background: #f8fafc; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-box { background: #fff; padding: 16px; border-radius: 10px; border: 1px solid #e2e8f0; }
+    .stat-box span { font-size: 13px; color: #64748b; }
+    .stat-box strong { display: block; font-size: 22px; color: #10b981; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة الدخول فقط -->
+  <div id="loginView" class="login-box">
+    <h2>دخول الإدارة</h2>
+    <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" autocomplete="username" />
+    <input type="password" id="loginPassword" placeholder="كلمة المرور" autocomplete="current-password" />
+    <button onclick="login()">تسجيل الدخول</button>
+    <p id="loginError" style="color:#ef4444; font-size:13px; text-align:center;"></p>
+  </div>
+
+  <!-- لوحة التحكم -->
+  <div id="adminView" class="hidden">
+    <div class="topbar">
+      <h3>إدارة المتجر</h3>
+      <button class="danger" onclick="logout()">خروج</button>
+    </div>
+
+    <div class="tabs">
+      <button class="active" onclick="showTab('categories', this)">الأقسام</button>
+      <button onclick="showTab('products', this)">المنتجات والأسعار</button>
+      <button onclick="showTab('orders', this)">الطلبات</button>
+      <button onclick="showTab('accounts', this)">الحسابات</button>
+    </div>
+
+    <!-- الأقسام -->
+    <div id="tab-categories" class="card">
+      <h4>إضافة قسم جديد</h4>
+      <div class="grid-form" style="margin-top:10px;">
+        <input type="text" id="catName" placeholder="اسم القسم" />
+        <button class="green" onclick="addCategory()">حفظ القسم</button>
+      </div>
+      <table><thead><tr><th>القسم</th><th>إجراء</th></tr></thead><tbody id="catTable"></tbody></table>
+    </div>
+
+    <!-- المنتجات -->
+    <div id="tab-products" class="card hidden">
+      <h4>إضافة منتج جديد</h4>
+      <div class="grid-form" style="margin-top:10px;">
+        <input type="text" id="prodName" placeholder="اسم المنتج" />
+        <select id="prodCat"></select>
+        <input type="number" id="prodPrice" placeholder="سعر البيع" />
+        <input type="number" id="prodCost" placeholder="سعر التكلفة" />
+        <input type="number" id="prodStock" placeholder="الكمية" />
+        <input type="text" id="prodImg" placeholder="رابط الصورة (اختياري)" />
+        <button class="green" onclick="addProduct()">إضافة المنتج</button>
+      </div>
+      <table>
+        <thead><tr><th>المنتج</th><th>القسم</th><th>السعر</th><th>المخزون</th><th>إجراء</th></tr></thead>
+        <tbody id="prodTable"></tbody>
+      </table>
+    </div>
+
+    <!-- الطلبات -->
+    <div id="tab-orders" class="card hidden">
+      <h4>متابعة الطلبات</h4>
+      <table>
+        <thead><tr><th>العميل</th><th>الهاتف</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
+        <tbody id="ordersTable"></tbody>
+      </table>
+    </div>
+
+    <!-- الحسابات -->
+    <div id="tab-accounts" class="hidden">
+      <div class="stats">
+        <div class="stat-box"><span>إجمالي الإيرادات</span><strong id="sumRevenue">0 ج.م</strong></div>
+        <div class="stat-box"><span>إجمالي المصروفات</span><strong id="sumExpense" style="color:#ef4444;">0 ج.م</strong></div>
+        <div class="stat-box"><span>صافي الربح</span><strong id="sumNet" style="color:#2563eb;">0 ج.م</strong></div>
+      </div>
+      <div class="card">
+        <h4>تسجيل قيد مالي (مصروف / إيراد / مرتجع)</h4>
+        <div class="grid-form" style="margin-top:10px;">
+          <select id="ledgerType">
+            <option value="expense">مصروف</option>
+            <option value="revenue">إيراد</option>
+            <option value="refund">مرتجع</option>
+          </select>
+          <input type="number" id="ledgerAmount" placeholder="المبلغ" />
+          <input type="text" id="ledgerNote" placeholder="البيان / ملاحظة" />
+          <button class="green" onclick="addLedger()">تسجيل القيد</button>
+        </div>
+        <table><thead><tr><th>النوع</th><th>المبلغ</th><th>البيان</th></tr></thead><tbody id="ledgerTable"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://tkcljhpuwyvqsaxnnhoc.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_xN8FxuO0oslJnTZYkdH87A_DW13_Zql";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    async function checkSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      document.getElementById("loginView").classList.toggle("hidden", !!session);
+      document.getElementById("adminView").classList.toggle("hidden", !session);
+      if (session) loadAll();
+    }
+
+    async function login() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      document.getElementById("loginError").textContent = "";
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        document.getElementById("loginError").textContent = "بيانات الدخول غير صحيحة";
+      } else {
+        checkSession();
+      }
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      checkSession();
+    }
+
+    function showTab(name, btn) {
+      ["categories", "products", "orders", "accounts"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+      });
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    async function loadAll() {
+      await loadCategories();
+      await loadProducts();
+      await loadOrders();
+      await loadLedger();
+    }
+
+    async function loadCategories() {
+      const { data } = await sb.from("categories").select("*").order("created_at", { ascending: false });
+      const rows = data || [];
+      document.getElementById("catTable").innerHTML = rows.map(c =>
+        `<tr><td>${c.name}</td><td><button class="danger" onclick="delCat('${c.id}')">حذف</button></td></tr>`
+      ).join("");
+      document.getElementById("prodCat").innerHTML = `<option value="">بدون قسم</option>` + rows.map(c =>
+        `<option value="${c.id}">${c.name}</option>`
+      ).join("");
+    }
+
+    async function addCategory() {
+      const name = document.getElementById("catName").value.trim();
+      if (!name) return;
+      await sb.from("categories").insert({ name });
+      document.getElementById("catName").value = "";
+      loadCategories();
+    }
+
+    async function delCat(id) {
+      await sb.from("categories").delete().eq("id", id);
+      loadCategories();
+    }
+
+    async function loadProducts() {
+      const { data } = await sb.from("products").select("*, categories(name)").order("created_at", { ascending: false });
+      document.getElementById("prodTable").innerHTML = (data || []).map(p =>
+        `<tr>
+          <td>${p.name}</td>
+          <td>${p.categories?.name || "-"}</td>
+          <td>${p.price} ج.م</td>
+          <td>${p.stock}</td>
+          <td><button class="danger" onclick="delProd('${p.id}')">حذف</button></td>
+        </tr>`
+      ).join("");
+    }
+
+    async function addProduct() {
+      const payload = {
+        name: document.getElementById("prodName").value.trim(),
+        category_id: document.getElementById("prodCat").value || null,
+        price: Number(document.getElementById("prodPrice").value || 0),
+        cost_price: Number(document.getElementById("prodCost").value || 0),
+        stock: Number(document.getElementById("prodStock").value || 0),
+        image_url: document.getElementById("prodImg").value.trim() || null
+      };
+      if (!payload.name) return;
+      await sb.from("products").insert(payload);
+      ["prodName","prodPrice","prodCost","prodStock","prodImg"].forEach(id => document.getElementById(id).value = "");
+      loadProducts();
+    }
+
+    async function delProd(id) {
+      await sb.from("products").delete().eq("id", id);
+      loadProducts();
+    }
+
+    async function loadOrders() {
+      const { data } = await sb.from("orders").select("*").order("created_at", { ascending: false });
+      document.getElementById("ordersTable").innerHTML = (data || []).map(o =>
+        `<tr>
+          <td>${o.customer_name}</td>
+          <td>${o.customer_phone}</td>
+          <td>${o.total_amount} ج.م</td>
+          <td>
+            <select onchange="updateOrderStatus('${o.id}', this.value, ${o.total_amount})">
+              ${["pending","confirmed","shipped","delivered","cancelled"].map(s =>
+                `<option value="${s}" ${o.status === s ? "selected" : ""}>${s}</option>`
+              ).join("")}
+            </select>
+          </td>
+        </tr>`
+      ).join("");
+    }
+
+    async function updateOrderStatus(id, status, amount) {
+      await sb.from("orders").update({ status }).eq("id", id);
+      if (status === "delivered") {
+        await sb.from("ledger_entries").insert({ entry_type: "revenue", reference_order_id: id, amount, note: "تحصيل طلب مُسلّم" });
+        loadLedger();
+      }
+    }
+
+    async function loadLedger() {
+      const { data } = await sb.from("ledger_entries").select("*").order("created_at", { ascending: false });
+      const rows = data || [];
+      let rev = 0, exp = 0, ref = 0;
+      rows.forEach(r => {
+        if (r.entry_type === "revenue") rev += Number(r.amount);
+        if (r.entry_type === "expense") exp += Number(r.amount);
+        if (r.entry_type === "refund") ref += Number(r.amount);
+      });
+      document.getElementById("sumRevenue").textContent = rev + " ج.م";
+      document.getElementById("sumExpense").textContent = exp + " ج.م";
+      document.getElementById("sumNet").textContent = (rev - exp - ref) + " ج.م";
+      document.getElementById("ledgerTable").innerHTML = rows.map(r =>
+        `<tr><td>${r.entry_type}</td><td>${r.amount} ج.م</td><td>${r.note || "-"}</td></tr>`
+      ).join("");
+    }
+
+    async function addLedger() {
+      const payload = {
+        entry_type: document.getElementById("ledgerType").value,
+        amount: Number(document.getElementById("ledgerAmount").value || 0),
+        note: document.getElementById("ledgerNote").value.trim()
+      };
+      if (!payload.amount) return;
+      await sb.from("ledger_entries").insert(payload);
+      document.getElementById("ledgerAmount").value = "";
+      document.getElementById("ledgerNote").value = "";
+      loadLedger();
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>
